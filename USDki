@@ -1,0 +1,38 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.0;
+
+import "@openzeppelin/contracts/token/ERC20/ERC20.sol";
+
+contract USDki is ERC20 {
+    uint256 public constant FAUCET_AMOUNT = 2000 * 10**18; // 2,000 USDki per claim
+    uint256 public constant COOLDOWN_PERIOD = 44 hours; // 44-hour cooldown
+    mapping(address => uint256) public lastClaimed;
+
+    constructor() ERC20("USDki", "USDki") {
+        // Mint 1,000 trillion tokens (1_000_000_000_000_000 * 10^18) to the contract
+        _mint(address(this), 1_000_000_000_000_000 * 10**18);
+    }
+
+    // Faucet function: Anyone can claim tokens with a cooldown
+    function claimFaucet() external {
+        require(
+            block.timestamp >= lastClaimed[msg.sender] + COOLDOWN_PERIOD,
+            "Cooldown period not elapsed"
+        );
+        require(
+            balanceOf(address(this)) >= FAUCET_AMOUNT,
+            "Faucet has insufficient funds"
+        );
+
+        // Update last claimed timestamp
+        lastClaimed[msg.sender] = block.timestamp;
+
+        // Transfer tokens to the claimant
+        _transfer(address(this), msg.sender, FAUCET_AMOUNT);
+    }
+
+    // Optional: Check remaining faucet balance
+    function getFaucetBalance() external view returns (uint256) {
+        return balanceOf(address(this));
+    }
+}
